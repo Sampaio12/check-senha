@@ -15,6 +15,8 @@ import secrets
 import string
 
 SIMBOLOS = "!@#$%&*?+-="
+TAMANHO_MINIMO = 8
+TAMANHO_MAXIMO = 1024
 
 
 def avaliar(senha):
@@ -52,12 +54,27 @@ def avaliar(senha):
 
 
 def gerar(tamanho=16):
-    alfabeto = string.ascii_letters + string.digits + SIMBOLOS
-    while True:
-        senha = "".join(secrets.choice(alfabeto) for _ in range(tamanho))
-        veredito, _, _ = avaliar(senha)
-        if veredito.startswith("Forte"):
-            return senha
+    """Gera uma senha aleatória com todas as quatro classes de caracteres."""
+    if not isinstance(tamanho, int) or isinstance(tamanho, bool):
+        raise ValueError("O tamanho deve ser um número inteiro.")
+    if not TAMANHO_MINIMO <= tamanho <= TAMANHO_MAXIMO:
+        raise ValueError(
+            f"O tamanho deve estar entre {TAMANHO_MINIMO} e {TAMANHO_MAXIMO} caracteres."
+        )
+
+    grupos = (
+        string.ascii_lowercase,
+        string.ascii_uppercase,
+        string.digits,
+        SIMBOLOS,
+    )
+    caracteres = [secrets.choice(grupo) for grupo in grupos]
+    alfabeto = "".join(grupos)
+    caracteres.extend(
+        secrets.choice(alfabeto) for _ in range(tamanho - len(caracteres))
+    )
+    secrets.SystemRandom().shuffle(caracteres)
+    return "".join(caracteres)
 
 
 def main():
@@ -72,10 +89,14 @@ def main():
         print(f"Nota: {nota}/6 — {veredito}")
         for p in pontos:
             print(f"  - {p}")
-    if args.gerar:
-        print(f"Senha gerada ({args.gerar} caracteres): {gerar(args.gerar)}")
+    if args.gerar is not None:
+        try:
+            senha = gerar(args.gerar)
+        except ValueError as exc:
+            parser.error(str(exc))
+        print(f"Senha gerada ({args.gerar} caracteres): {senha}")
         print("Guarde-a num gerenciador de senhas. Não a reuse em outros sites.")
-    if not args.avaliar and not args.gerar:
+    if not args.avaliar and args.gerar is None:
         parser.print_help()
 
 
